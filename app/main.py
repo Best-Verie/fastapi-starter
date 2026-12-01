@@ -41,4 +41,5 @@ def create_app() -> FastAPI:
     return app
 
 
-app = create_app()
+# No module-level `app = create_app()`: importing this module must not read settings.
+# Run with: uvicorn app.main:create_app --factory
