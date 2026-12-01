@@ -1,0 +1,10 @@
+[project]
+name = "fastapi-starter"
+version = "0.1.0"
+description = "Reference FastAPI backend starter: PostgreSQL, SQLAlchemy 2, Alembic, auth, tests."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
