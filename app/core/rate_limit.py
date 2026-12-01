@@ -7,12 +7,19 @@ instances, each has its own counters, so move this to Redis before relying on it
 import threading
 import time
 from collections import defaultdict, deque
+from collections.abc import Callable
 
 
 class LoginRateLimiter:
-    def __init__(self, max_failures: int, window_seconds: int) -> None:
+    def __init__(
+        self,
+        max_failures: int,
+        window_seconds: int,
+        clock: Callable[[], float] = time.monotonic,  # injectable so tests control time
+    ) -> None:
         self.max_failures = max_failures
         self.window_seconds = window_seconds
+        self._clock = clock
         self._failures: defaultdict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
 
@@ -24,7 +31,7 @@ class LoginRateLimiter:
 
     def retry_after(self, key: str) -> int:
         """Seconds until the key may try again, or 0 if it isn't blocked."""
-        now = time.monotonic()
+        now = self._clock()
         with self._lock:
             attempts = self._prune(key, now)
             if len(attempts) < self.max_failures:
@@ -33,7 +40,7 @@ class LoginRateLimiter:
 
     def record_failure(self, key: str) -> None:
         with self._lock:
-            self._failures[key].append(time.monotonic())
+            self._failures[key].append(self._clock())
 
     def reset(self, key: str) -> None:
         with self._lock:
