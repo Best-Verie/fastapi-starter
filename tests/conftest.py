@@ -18,7 +18,9 @@ from sqlalchemy import Engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_login_rate_limiter
 from app.core.config import get_settings
+from app.core.rate_limit import LoginRateLimiter
 from app.db.session import get_db, get_engine
 from app.main import create_app
 
@@ -26,10 +28,12 @@ TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://tickets:tickets@localhost:5432/tickets_test"
 )
 
-# Importing app.main already built the module-level app (and cached settings), so set the
-# test environment and clear the caches before any fixture asks for settings or the engine.
+# Settings are read lazily (first get_settings() call), so setting these here is early enough.
+# Clearing the cache anyway protects against an import that read settings too early.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["ENVIRONMENT"] = "test"
+os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-long-enough-1234"
+os.environ["REFRESH_COOKIE_SECURE"] = "false"  # TestClient talks plain HTTP
 get_settings.cache_clear()
 get_engine.cache_clear()
 
@@ -79,8 +83,12 @@ def db_session(engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def app(db_session: Session) -> FastAPI:
+    settings = get_settings()
     application = create_app()
     application.dependency_overrides[get_db] = lambda: db_session
+    # Fresh limiter per test so failed logins in one test can't block another.
+    limiter = LoginRateLimiter(settings.login_max_failures, settings.login_lockout_minutes * 60)
+    application.dependency_overrides[get_login_rate_limiter] = lambda: limiter
     return application
 
 
