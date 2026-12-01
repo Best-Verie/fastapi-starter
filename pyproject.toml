@@ -4,7 +4,55 @@ version = "0.1.0"
 description = "Reference FastAPI backend starter: PostgreSQL, SQLAlchemy 2, Alembic, auth, tests."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fastapi>=0.165.0",
+    "pydantic-settings>=2.16.3",
+    "uvicorn[standard]>=0.55.0",
+]
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+  "E",     # pycodestyle errors
+  "W",     # pycodestyle warnings
+  "F",     # pyflakes
+  "I",     # import sorting
+  "N",     # naming
+  "UP",    # pyupgrade
+  "B",     # bugbear
+  "SIM",   # simplify
+  "S",     # bandit security checks
+  "ASYNC", # async pitfalls
+  "RUF",   # ruff-specific
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"] # assert and hard-coded test passwords are fine in tests
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = [
+  # Starlette 1.x nudges TestClient users from httpx to a successor package; httpx still works.
+  "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+]
