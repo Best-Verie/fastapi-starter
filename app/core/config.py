@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     # JSON list in the environment, e.g. CORS_ORIGINS='["http://localhost:5173"]'
     cors_origins: list[str] = ["http://localhost:5173"]
 
+    # SQLAlchemy URL. The default matches compose.yaml; override it in .env.
+    database_url: str = "postgresql+psycopg://tickets:tickets@localhost:5432/tickets"
+    db_pool_size: int = 5
+    db_max_overflow: int = 10
+    db_echo: bool = False
+
     @property
     def docs_enabled(self) -> bool:
         return self.environment != "production"
@@ -30,5 +36,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    """Cached so the environment is read once. Tests override it via dependency overrides."""
+    """Cached so the environment is read once. Tests set env vars before the first call."""
     return Settings()
